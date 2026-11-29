@@ -15,6 +15,7 @@ Hooks de ciclo de vida agnosticos de agente implementados em Python 3 stdlib (ze
   - `auto_format.py`: Formatador silencioso por arquivo no `PostToolUse` (timeout <2s, zero tokens).
   - `audit.py` + `stats.py`: Log JSONL com redacao de segredos e estimativa de tokens em `~/.local/share/agent-hooks/` (retencao de 30 dias).
   - `session_start.py`: Injeta contexto enxuto de repositorio e handoff com teto de 30 linhas (~400 tokens).
+  - `budget_guard.py`: Guardiao `PreInvocation` com teto diario estimado (padrao `$10/dia`), trava anti-loop por turno (padrao `25` invocacoes) e lembrete de `/compact` em sessoes longas.
   - `stop_gate.py`: Gate leve de lint e higiene sobre o `git diff` no `Stop` (protegido por `continuationActive`, no maximo 1x por turno).
   - `notify_handoff.py`: Notificacoes desktop (`notify-send`) e snapshots determinísticos de auto-handoff sem criar arquivos untracked em repositorios.
 
@@ -33,6 +34,9 @@ pytest ~/.agents/hooks/tests -q
 ```
 
 Variaveis de ambiente opcionais:
+- `AGENT_HOOKS_DAILY_BUDGET_USD=10`: Teto diario estimado em USD (padrao `10.0`).
+- `AGENT_HOOKS_MAX_INVOCATIONS_PER_TURN=25`: Maximo de invocacoes ao modelo por turno (anti-loop).
+- `AGENT_HOOKS_BUDGET_OVERRIDE=1`: Libera bloqueios de orcamento diario e anti-loop na sessao.
 - `AGENT_HOOKS_DISABLE_COMPACT=1`: Desativa a compactacao de saida de comandos.
 - `AGENT_HOOKS_DISABLE_NOTIFY=1`: Desativa notificacoes desktop.
 - `ALLOW_MD_EMOJI=1`: Permite emojis em arquivos Markdown.

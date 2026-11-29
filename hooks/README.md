@@ -15,6 +15,7 @@ Agent-agnostic lifecycle hooks implemented in Python 3 stdlib (zero external dep
   - `auto_format.py`: Silent single-file formatter on `PostToolUse` (<2s timeout, zero tokens).
   - `audit.py` + `stats.py`: Redacted JSONL audit log with estimated token counts in `~/.local/share/agent-hooks/` (30-day retention).
   - `session_start.py`: Injects compact workspace/handoff context capped at 30 lines (~400 tokens).
+  - `budget_guard.py`: `PreInvocation` daily spend cap (default `$10/day`), per-turn anti-loop limit (default `25` invocations), and `/compact` reminder on large transcripts.
   - `stop_gate.py`: Diff-scoped lint and hygiene gate on `Stop` (guarded by `continuationActive` so it runs at most once per turn).
   - `notify_handoff.py`: Desktop notifications (`notify-send`) and clean deterministic auto-handoff snapshots.
 
@@ -33,6 +34,9 @@ pytest ~/.agents/hooks/tests -q
 ```
 
 Environment overrides:
+- `AGENT_HOOKS_DAILY_BUDGET_USD=10`: Daily estimated spend cap in USD (default `10.0`).
+- `AGENT_HOOKS_MAX_INVOCATIONS_PER_TURN=25`: Max model invocations per turn before blocking loops.
+- `AGENT_HOOKS_BUDGET_OVERRIDE=1`: Bypass daily budget and per-turn loop blocks.
 - `AGENT_HOOKS_DISABLE_COMPACT=1`: Disable command output compaction.
 - `AGENT_HOOKS_DISABLE_NOTIFY=1`: Disable desktop notifications.
 - `ALLOW_MD_EMOJI=1`: Allow emojis in Markdown writes/edits.
