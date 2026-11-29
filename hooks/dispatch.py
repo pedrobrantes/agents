@@ -27,6 +27,7 @@ from adapters import claude as claude_adapter  # noqa: E402
 from adapters import gemini as gemini_adapter  # noqa: E402
 from core import audit  # noqa: E402
 from core import auto_format  # noqa: E402
+from core import budget_guard  # noqa: E402
 from core import engineering  # noqa: E402
 from core import notify_handoff  # noqa: E402
 from core import safety  # noqa: E402
@@ -49,6 +50,7 @@ HOOK_REGISTRY: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, Any]], 
     "auto-format": ("post_tool", auto_format.handle, False),
     "audit-telemetry": ("post_tool", audit.handle, False),
     "session-context": ("session_start", session_start.handle, False),
+    "budget-guard": ("pre_invocation", budget_guard.handle, False),
     "quality-hygiene-gate": ("stop", stop_gate.handle, False),
     "handoff-and-notify": ("stop", notify_handoff.handle, False),
 }

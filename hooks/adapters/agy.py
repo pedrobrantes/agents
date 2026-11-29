@@ -82,6 +82,9 @@ def normalize_input(raw: dict[str, Any]) -> dict[str, Any]:
         "model_name": str(raw.get("modelName") or ""),
         "last_user_input": str(raw.get("lastUserInput") or ""),
         "step_idx": raw.get("stepIdx"),
+        "invocation_num": raw.get("invocationNum", 0),
+        "initial_num_steps": raw.get("initialNumSteps", 0),
+        "transcript_path": str(raw.get("transcriptPath") or ""),
         "error": str(raw.get("error") or ""),
         "execution_num": raw.get("executionNum", 0),
         "termination_reason": str(raw.get("terminationReason") or ""),
@@ -128,6 +131,33 @@ def format_output(hook_kind: str, result: dict[str, Any]) -> tuple[dict[str, Any
                         }
                     }
                 ]
+            }, 0
+        return {}, 0
+
+    if hook_kind == "pre_invocation":
+        if result.get("terminate"):
+            return {
+                "injectSteps": [
+                    {
+                        "errorMessage": {
+                            "userMessage": str(
+                                result.get("error_message")
+                                or "Invocation blocked by PreInvocation hook."
+                            )
+                        }
+                    }
+                ],
+                "terminationBehavior": "terminate",
+            }, 0
+        if result.get("user_markdown") or result.get("system_message"):
+            step: dict[str, Any] = {
+                "systemMessage": str(result.get("system_message") or "")
+            }
+            if result.get("user_markdown"):
+                step["metadata"] = {"user_markdown": str(result["user_markdown"])}
+            return {
+                "injectSteps": [{"systemMessage": step}],
+                "terminationBehavior": "",
             }, 0
         return {}, 0
 
