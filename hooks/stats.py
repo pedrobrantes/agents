@@ -72,6 +72,30 @@ def main(argv: list[str] | None = None) -> int:
         print("\nTop workspaces:")
         for ws, count in by_cwd.most_common(10):
             print(f"  {ws:24s} calls={count:4d}")
+
+    budget_files = sorted(base.glob("budget-*.json"))
+    recent_budgets: list[tuple[str, dict]] = []
+    for path in budget_files:
+        date_part = path.stem.removeprefix("budget-")
+        try:
+            file_date = datetime.strptime(date_part, "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        if file_date < cutoff:
+            continue
+        try:
+            recent_budgets.append((date_part, json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+    if recent_budgets:
+        total_est_usd = sum(float(b.get("est_cost_usd") or 0.0) for _, b in recent_budgets)
+        total_inv = sum(int(b.get("invocations") or 0) for _, b in recent_budgets)
+        print(f"\nEstimated GCP/Model Budget (last {args.days} days): ~${total_est_usd:.2f} USD ({total_inv} invocations)")
+        for day, b in recent_budgets[-7:]:
+            cost = float(b.get("est_cost_usd") or 0.0)
+            inv = int(b.get("invocations") or 0)
+            print(f"  {day}  invocations={inv:4d}  est_cost~${cost:.2f}")
     return 0
 
 
