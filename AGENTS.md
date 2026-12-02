@@ -9,6 +9,11 @@ Shared across all AI coding agents (`agy`, `opencode`, Claude Code, Codex, etc.)
 - Write primary Markdown documentation (`README.md`, guides, `AGENTS.md`, etc.) in English, and provide Portuguese versions in separate `*.pt-BR.md` files (e.g., `README.pt-BR.md`) linked at the top.
 - Prefer CLI tools already installed (`gh`, `gcloud`, `nix`, `uv`, `rg`, `fd`) over heavy MCP servers when both can solve the task.
 
+## Token Efficiency & Semantic Retrieval
+- For exact symbol/path lookups, use `rg` and `fd`.
+- For exploratory or conceptual codebase questions ("where is auth handled?", "how does X pipeline work?"), query the `cocoindex-code` MCP (`search` with small `limit`, e.g. `5`) first instead of reading full files blindly, then read only the matched `start_line`–`end_line` slices.
+- Use `qdrant-memory` (`qdrant-find` / `qdrant-store`) to recall and persist reusable cross-project architectural decisions, non-obvious debugging fixes, and environment conventions without bloating `AGENTS.md`.
+
 ## Long-Term Memory & Cross-Agent Continuity
 - Never rely on chat history alone for durable project knowledge or state.
 - Persist important project context in versioned Markdown files inside the workspace:

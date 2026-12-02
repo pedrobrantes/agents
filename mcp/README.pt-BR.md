@@ -1,0 +1,33 @@
+# Wrappers MCP de Busca Vetorial e Memoria Semantica Cross-Agent
+
+[English version](./README.md)
+
+Wrappers finos em Python 3 stdlib (agnosticos de agente) para servidores MCP locais de busca vetorial, compartilhados entre Antigravity (`agy`), `opencode`, Claude Code e Gemini CLI.
+
+## Componentes
+
+### 1. `cocoindex_mcp.py` — Busca Semantica de Codigo com AST (`cocoindex-code`)
+- Usa chunking por AST (Tree-sitter) e indexacao incremental para retornar apenas as funcoes/classes relevantes em vez de ler arquivos inteiros (reducao de ~85-95% no consumo de tokens de leitura).
+- **Protecao de `$HOME`:** recusa indexar `$HOME` ou diretorios fora de repositorios Git. Quando o agente abre em `$HOME`, responde em modo ocioso compativel com JSON-RPC MCP sem travar nem indexar o home inteiro.
+- **Suporte a Nix:** injeta `.nix` automaticamente via `COCOINDEX_CODE_EXTRA_EXTENSIONS=nix`.
+- **Custo zero de API:** usa embeddings locais (`cocoindex-code[embeddings-local]`) por padrao e desativa telemetria (`COCOINDEX_DISABLE_USAGE_TRACKING=1`).
+
+### 2. `qdrant_mcp.py` — Memoria Semantica Persistente Cross-Agent (`mcp-server-qdrant`)
+- Armazena e recupera decisoes arquiteturais, causas-raiz de bugs e aprendizados reutilizaveis usando FastEmbed ONNX local (`BAAI/bge-small-en-v1.5`).
+- **Transporte hibrido seguro para concorrencia:**
+  1. Conecta ao daemon local do Qdrant em Rust (`http://127.0.0.1:6333`, gerenciado por `programs/qdrant.nix`) quando ativo, permitindo multiplas sessoes simultaneas (`agy`, `opencode`, subagentes) sem conflito de lock em disco.
+  2. Faz fallback automatico para modo embedded (`~/.local/share/qdrant-mcp-embedded`) caso o daemon nao esteja ativo.
+
+## Variaveis de Ambiente
+
+- `COCOINDEX_CODE_ROOT_PATH`: Define explicitamente a raiz do projeto a indexar.
+- `COCOINDEX_UVX_FROM`: Sobrescreve o pacote `uvx --from` (padrao `cocoindex-code[embeddings-local]`).
+- `COLLECTION_NAME`: Nome da colecao no Qdrant (padrao `agent_memory`).
+- `EMBEDDING_MODEL`: Modelo FastEmbed ONNX do Qdrant (padrao `BAAI/bge-small-en-v1.5`).
+- `QDRANT_URL` / `QDRANT_LOCAL_PATH`: Sobrescreve a deteccao automatica daemon/embedded.
+
+## Testes
+
+```bash
+uv run --with pytest pytest ~/.agents/mcp/tests -v
+```

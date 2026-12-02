@@ -19,6 +19,7 @@ Com os dotfiles Nix (`~/.config/home-manager`), isso e feito automaticamente por
 - **AGENTS.md**: Regras globais compartilhadas por todos os agentes (com symlink em `~/.gemini/AGENTS.md` e `~/.config/opencode/AGENTS.md`).
 - **skills/**: Definicoes de skills. Cada subpasta contem um `SKILL.md` cujo `name:` corresponde ao nome da pasta.
 - **hooks/**: Hooks de ciclo de vida cross-agent (Python 3 stdlib). Guardrails de seguranca, economia de tokens, compactacao de saida, checagens Nix/Markdown, auto-format, telemetria, contexto de sessao, quality gate e auto-handoff. Veja [hooks/README.pt-BR.md](./hooks/README.pt-BR.md).
+- **mcp/**: Wrappers MCP agnosticos de agente (`cocoindex_mcp.py` para busca semantica de codigo com AST Tree-sitter e `qdrant_mcp.py` para memoria semantica persistente no Qdrant). Veja [mcp/README.pt-BR.md](./mcp/README.pt-BR.md).
 - **templates/**: Templates reutilizaveis, como `lefthook.yml` para checagens pesadas fora do loop do agente.
 - **.skill-lock.json**: Lockfile de versoes e dependencias das skills.
 
