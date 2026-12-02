@@ -134,6 +134,7 @@ JUNK_DIR_SEGMENTS: frozenset[str] = frozenset(
         ".pytest_cache",
         ".next",
         ".nuxt",
+        ".cocoindex_code",
         "result",
     }
 )
