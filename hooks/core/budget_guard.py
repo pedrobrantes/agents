@@ -20,22 +20,23 @@ from typing import Any
 
 from .policy import AGENT_HOOKS_DATA_DIR, AUDIT_RETENTION_DAYS
 
-DEFAULT_DAILY_BUDGET_USD = 10.0
+DEFAULT_DAILY_BUDGET_USD = 5.0
 DEFAULT_WARN_RATIO = 0.80
 DEFAULT_MAX_INVOCATIONS_PER_TURN = 25
-DEFAULT_COMPACT_WARN_KB = 120
-DEFAULT_COMPACT_STEP_KB = 100
+DEFAULT_COMPACT_WARN_KB = 150
+DEFAULT_COMPACT_STEP_KB = 150
+DEFAULT_MAX_TRANSCRIPT_KB = 0
 
-SYSTEM_OVERHEAD_TOKENS = 2500
-FALLBACK_INPUT_TOKENS = 4000
-EST_OUTPUT_TOKENS_PER_INVOCATION = 1000
+SYSTEM_OVERHEAD_TOKENS = 18000
+FALLBACK_INPUT_TOKENS = 20000
+EST_OUTPUT_TOKENS_PER_INVOCATION = 2500
 
 # Conservative USD per 1M tokens: (input_per_1m, output_per_1m)
 _MODEL_PRICING_TIERS: tuple[tuple[re.Pattern[str], tuple[float, float]], ...] = (
     (re.compile(r"\bopus\b", re.IGNORECASE), (5.0, 25.0)),
     (re.compile(r"\b(?:flash[-_ ]?lite|lite|mini|haiku)\b", re.IGNORECASE), (0.15, 0.60)),
     (re.compile(r"\bflash\b", re.IGNORECASE), (0.30, 2.50)),
-    (re.compile(r"\b(?:pro|neon|sonnet|gpt-5|o3)\b", re.IGNORECASE), (2.50, 12.0)),
+    (re.compile(r"\b(?:pro|neon|carbon|hydrogen|sonnet|gpt-5|o3)\b", re.IGNORECASE), (2.50, 12.0)),
 )
 _DEFAULT_PRICING = (2.50, 12.0)
 
@@ -73,14 +74,25 @@ def pricing_for_model(model_name: str) -> tuple[float, float]:
     return _DEFAULT_PRICING
 
 
+def _resolve_transcript_path(transcript_path: str) -> Path | None:
+    """Prefer transcript_full.jsonl when available for accurate context size."""
+    if not transcript_path:
+        return None
+    p = Path(transcript_path)
+    if p.name == "transcript.jsonl":
+        full = p.with_name("transcript_full.jsonl")
+        if full.is_file():
+            return full
+    return p if p.is_file() else None
+
+
 def estimate_invocation_tokens(transcript_path: str) -> tuple[int, int, int]:
     """Return (est_input_tokens, est_output_tokens, transcript_kb)."""
-    if transcript_path:
-        p = Path(transcript_path)
+    target = _resolve_transcript_path(transcript_path)
+    if target is not None:
         try:
-            size_bytes = p.stat().st_size
+            size_bytes = target.stat().st_size
             transcript_kb = size_bytes // 1024
-            # Compact transcript JSONL includes metadata overhead; bytes/4 is conservative.
             est_in = SYSTEM_OVERHEAD_TOKENS + max(500, size_bytes // 4)
             return est_in, EST_OUTPUT_TOKENS_PER_INVOCATION, transcript_kb
         except OSError:
@@ -141,17 +153,23 @@ def _save_state(path: Path, state: dict[str, Any]) -> None:
 
 def handle(event: dict[str, Any]) -> dict[str, Any]:
     override = os.environ.get("AGENT_HOOKS_BUDGET_OVERRIDE") == "1"
+    enforce_budget = os.environ.get("AGENT_HOOKS_ENFORCE_BUDGET") == "1"
     daily_limit = _env_float("AGENT_HOOKS_DAILY_BUDGET_USD", DEFAULT_DAILY_BUDGET_USD)
     warn_ratio = _env_float("AGENT_HOOKS_WARN_RATIO", DEFAULT_WARN_RATIO)
     max_invocations = _env_int("AGENT_HOOKS_MAX_INVOCATIONS_PER_TURN", DEFAULT_MAX_INVOCATIONS_PER_TURN)
     compact_warn_kb = _env_int("AGENT_HOOKS_COMPACT_WARN_KB", DEFAULT_COMPACT_WARN_KB)
+    max_transcript_kb = _env_int("AGENT_HOOKS_MAX_TRANSCRIPT_KB", 0) if os.environ.get("AGENT_HOOKS_MAX_TRANSCRIPT_KB") else DEFAULT_MAX_TRANSCRIPT_KB
 
     invocation_num = int(event.get("invocation_num") or 0)
     model_name = str(event.get("model_name") or "default")
     conv_id = str(event.get("conversation_id") or "default")
     transcript_path = str(event.get("transcript_path") or "")
+    last_user_input = str(event.get("last_user_input") or "").strip()
 
-    if not override and invocation_num > max_invocations:
+    # Never block explicit user slash commands (e.g. /compact, /quota).
+    is_slash_cmd = last_user_input.startswith("/")
+
+    if not override and not is_slash_cmd and invocation_num > max_invocations:
         return {
             "terminate": True,
             "error_message": (
@@ -167,10 +185,20 @@ def handle(event: dict[str, Any]) -> dict[str, Any]:
     state = _load_state(budget_path)
 
     est_in, est_out, transcript_kb = estimate_invocation_tokens(transcript_path)
+
+    if not override and not is_slash_cmd and max_transcript_kb > 0 and transcript_kb >= max_transcript_kb:
+        return {
+            "terminate": True,
+            "error_message": (
+                f"[budget-guard] Session transcript reached ~{transcript_kb} KB (limit: {max_transcript_kb} KB). "
+                "Run `/compact` to compress history before continuing, or set AGENT_HOOKS_BUDGET_OVERRIDE=1."
+            ),
+        }
+
     step_cost = estimate_cost_usd(model_name, est_in, est_out)
     projected_cost = float(state.get("est_cost_usd") or 0.0) + step_cost
 
-    if not override and daily_limit > 0 and projected_cost > daily_limit:
+    if enforce_budget and not override and not is_slash_cmd and daily_limit > 0 and projected_cost > daily_limit:
         return {
             "terminate": True,
             "error_message": (

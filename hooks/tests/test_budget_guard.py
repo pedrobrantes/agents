@@ -7,8 +7,24 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import pytest
+
 import dispatch  # noqa: E402
 from core import budget_guard  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _clean_budget_env(monkeypatch):
+    for var in (
+        "AGENT_HOOKS_BUDGET_OVERRIDE",
+        "AGENT_HOOKS_ENFORCE_BUDGET",
+        "AGENT_HOOKS_DAILY_BUDGET_USD",
+        "AGENT_HOOKS_WARN_RATIO",
+        "AGENT_HOOKS_MAX_INVOCATIONS_PER_TURN",
+        "AGENT_HOOKS_COMPACT_WARN_KB",
+        "AGENT_HOOKS_MAX_TRANSCRIPT_KB",
+    ):
+        monkeypatch.delenv(var, raising=False)
 
 
 def test_blocks_per_turn_loop_limit(tmp_path: Path, monkeypatch):
@@ -31,14 +47,18 @@ def test_blocks_per_turn_loop_limit(tmp_path: Path, monkeypatch):
     assert "per-turn limit: 5" in out["injectSteps"][0]["errorMessage"]["userMessage"]
 
 
-def test_warns_at_80_percent_and_blocks_at_100_percent(tmp_path: Path, monkeypatch):
+def test_warns_at_80_percent_and_blocks_when_enforced(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("AGENT_HOOKS_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("AGENT_HOOKS_DAILY_BUDGET_USD", "0.05")
+    monkeypatch.setenv("AGENT_HOOKS_DAILY_BUDGET_USD", "0.15")
     monkeypatch.setenv("AGENT_HOOKS_WARN_RATIO", "0.80")
+    monkeypatch.setenv("AGENT_HOOKS_ENFORCE_BUDGET", "1")
 
     transcript = tmp_path / "transcript.jsonl"
-    # ~40 KB -> ~10k input tokens + 2.5k overhead + 1k output -> ~$0.043 with Pro/Neon tier
-    transcript.write_text("x" * 40_000)
+    transcript.write_text("x" * 20_000)
+    # Also create larger transcript_full.jsonl to verify full transcript preference.
+    full_transcript = tmp_path / "transcript_full.jsonl"
+    # ~100 KB -> 25k + 18k overhead = 43k in (~$0.1075) + 2.5k out ($0.03) ~= $0.1375 (91% of $0.15)
+    full_transcript.write_text("x" * 100_000)
 
     payload = {
         "hookEventName": "PreInvocation",
@@ -94,3 +114,46 @@ def test_suggests_compact_on_large_transcript_without_spam(tmp_path: Path, monke
 def test_pricing_tiers():
     assert budget_guard.pricing_for_model("gemini-2.5-flash")[0] < budget_guard.pricing_for_model("gemini-pro")[0]
     assert budget_guard.pricing_for_model("claude-opus")[1] > budget_guard.pricing_for_model("claude-sonnet")[1]
+    assert budget_guard.pricing_for_model("gemini-4-carbon-medium") == (2.50, 12.0)
+    assert budget_guard.pricing_for_model("gemini-4-hydrogen-medium") == (2.50, 12.0)
+
+
+def test_blocks_oversized_transcript_requiring_compact(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("AGENT_HOOKS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AGENT_HOOKS_DAILY_BUDGET_USD", "50.0")
+    monkeypatch.setenv("AGENT_HOOKS_MAX_TRANSCRIPT_KB", "100")
+
+    transcript = tmp_path / "transcript.jsonl"
+    transcript.write_text("a" * (110 * 1024))
+
+    out, code = dispatch.dispatch_payload(
+        "agy",
+        "budget-guard",
+        {
+            "hookEventName": "PreInvocation",
+            "conversationId": "c4",
+            "modelName": "gemini-4-neon-medium",
+            "invocationNum": 1,
+            "transcriptPath": str(transcript),
+            "cwd": "/tmp",
+        },
+    )
+    assert code == 0
+    assert out["terminationBehavior"] == "terminate"
+    assert "/compact" in out["injectSteps"][0]["errorMessage"]["userMessage"]
+
+    # Slash commands like /compact must never be blocked
+    out_slash, _ = dispatch.dispatch_payload(
+        "agy",
+        "budget-guard",
+        {
+            "hookEventName": "PreInvocation",
+            "conversationId": "c4",
+            "modelName": "gemini-4-neon-medium",
+            "invocationNum": 1,
+            "transcriptPath": str(transcript),
+            "lastUserInput": "/compact",
+            "cwd": "/tmp",
+        },
+    )
+    assert out_slash.get("terminationBehavior", "") == ""
