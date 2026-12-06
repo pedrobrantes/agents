@@ -6,6 +6,20 @@ Wrappers finos em Python 3 stdlib (agnosticos de agente) para servidores MCP loc
 
 ## Componentes
 
+```mermaid
+flowchart LR
+    CLIENT["Cliente MCP (agy / opencode)"] --> CWRAP["cocoindex_mcp.py"]
+    CLIENT --> QWRAP["qdrant_mcp.py"]
+
+    CWRAP --> GIT{"Repo Git (nao $HOME)?"}
+    GIT -->|Sim| COCO["cocoindex-code serve (AST + .nix)"]
+    GIT -->|Nao| IDLE["Modo ocioso JSON-RPC"]
+
+    QWRAP --> TCP{"127.0.0.1:6333 ativo?"}
+    TCP -->|Sim| DAEMON["qdrant.service (daemon Rust)"]
+    TCP -->|Nao| EMB["~/.local/share/qdrant-mcp-embedded"]
+```
+
 ### 1. `cocoindex_mcp.py` — Busca Semantica de Codigo com AST (`cocoindex-code`)
 - Usa chunking por AST (Tree-sitter) e indexacao incremental para retornar apenas as funcoes/classes relevantes em vez de ler arquivos inteiros (reducao de ~85-95% no consumo de tokens de leitura).
 - **Protecao de `$HOME`:** recusa indexar `$HOME` ou diretorios fora de repositorios Git. Quando o agente abre em `$HOME`, responde em modo ocioso compativel com JSON-RPC MCP sem travar nem indexar o home inteiro.

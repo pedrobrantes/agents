@@ -6,6 +6,18 @@ Hooks de ciclo de vida agnosticos de agente implementados em Python 3 stdlib (ze
 
 ## Arquitetura
 
+```mermaid
+flowchart LR
+    AGENT["Evento do Agente (agy / claude / gemini)"] --> DISP["dispatch.py (--agent --hook)"]
+    DISP --> ADP["adapters/ (normaliza JSON stdin)"]
+    ADP --> ROUTER{"Tipo de Hook?"}
+    ROUTER -->|"safety-guard (fail-closed)"| SAFE["core/safety.py -> force_ask em erro"]
+    ROUTER -->|"demais hooks (fail-open)"| OTHER["token, budget, engineering, format, audit, stop"]
+    SAFE --> OUT["adapters/ (formata JSON stdout)"]
+    OTHER --> OUT
+    OTHER --> DATA["~/.local/share/agent-hooks/ (audit JSONL, budgets, handoffs)"]
+```
+
 - `dispatch.py`: Entrypoint unico (`--agent agy|claude|gemini --hook <name>`).
 - `adapters/`: Tradutores de protocolo (`agy.py`, `claude.py`, `gemini.py`).
 - `core/`: Logica e politicas compartilhadas:

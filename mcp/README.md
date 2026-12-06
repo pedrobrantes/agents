@@ -6,6 +6,20 @@ Thin, agent-agnostic Python 3 stdlib wrappers around local vector-search MCP ser
 
 ## Components
 
+```mermaid
+flowchart LR
+    CLIENT["MCP Client (agy / opencode)"] --> CWRAP["cocoindex_mcp.py"]
+    CLIENT --> QWRAP["qdrant_mcp.py"]
+
+    CWRAP --> GIT{"Git repo (not $HOME)?"}
+    GIT -->|Yes| COCO["cocoindex-code serve (AST + .nix)"]
+    GIT -->|No| IDLE["Idle JSON-RPC responder"]
+
+    QWRAP --> TCP{"127.0.0.1:6333 up?"}
+    TCP -->|Yes| DAEMON["qdrant.service (Rust daemon)"]
+    TCP -->|No| EMB["~/.local/share/qdrant-mcp-embedded"]
+```
+
 ### 1. `cocoindex_mcp.py` — AST Semantic Code Search (`cocoindex-code`)
 - Uses Tree-sitter AST chunking and incremental indexing to return exact functions/classes instead of reading whole files (~85-95% token reduction on codebase exploration).
 - **$HOME safety guard:** refuses to index `$HOME` or non-Git directories. When an agent is launched in `$HOME`, serves a spec-compliant idle JSON-RPC responder instead of crashing or indexing the entire home tree.

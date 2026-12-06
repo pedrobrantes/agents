@@ -14,6 +14,41 @@ git clone https://github.com/pedrobrantes/agents.git ~/.agents
 
 Com os dotfiles Nix (`~/.config/home-manager`), isso e feito automaticamente por `directories/agents.nix`.
 
+## Visao Geral do Ecossistema
+
+```mermaid
+flowchart TB
+    subgraph REPO["~/.agents (Core Agnostico de Agente)"]
+        RULES["AGENTS.md + skills/"]
+        HOOKS["hooks/ (dispatch.py + core/)"]
+        MCP["mcp/ (cocoindex_mcp.py, qdrant_mcp.py)"]
+        LLM["local-llm/ (serve.py, bench.py, task_runner.py)"]
+        TMPL["templates/ (lefthook.yml)"]
+    end
+
+    subgraph NIX["~/.config/home-manager (Nix Declarativo)"]
+        HM_AGY["programs/antigravity.nix"]
+        HM_OC["programs/opencode.nix"]
+        HM_MCP["programs/mcp.nix + qdrant.nix"]
+        HM_LLM["programs/llama-server.nix"]
+    end
+
+    subgraph CLIENTS["Agentes de IA"]
+        AGY["Antigravity (agy)"]
+        OC["OpenCode (oc)"]
+        OTHER["Claude Code / Gemini CLI"]
+    end
+
+    HM_AGY --> AGY
+    HM_OC --> OC
+    HM_MCP --> AGY & OC
+    HM_LLM --> OC
+    RULES --> AGY & OC & OTHER
+    HOOKS --> AGY & OTHER
+    MCP --> AGY & OC
+    LLM --> OC
+```
+
 ## Estrutura
 
 - **AGENTS.md**: Regras globais compartilhadas por todos os agentes (com symlink em `~/.gemini/AGENTS.md` e `~/.config/opencode/AGENTS.md`).

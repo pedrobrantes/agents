@@ -6,6 +6,18 @@ Agent-agnostic lifecycle hooks implemented in Python 3 stdlib (zero external dep
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    AGENT["Agent Event (agy / claude / gemini)"] --> DISP["dispatch.py (--agent --hook)"]
+    DISP --> ADP["adapters/ (normalize stdin JSON)"]
+    ADP --> ROUTER{"Hook Type?"}
+    ROUTER -->|"safety-guard (fail-closed)"| SAFE["core/safety.py -> force_ask on error"]
+    ROUTER -->|"other hooks (fail-open)"| OTHER["token, budget, engineering, format, audit, stop"]
+    SAFE --> OUT["adapters/ (format stdout JSON)"]
+    OTHER --> OUT
+    OTHER --> DATA["~/.local/share/agent-hooks/ (JSONL audit, budgets, handoffs)"]
+```
+
 - `dispatch.py`: Single CLI entrypoint (`--agent agy|claude|gemini --hook <name>`).
 - `adapters/`: Protocol translators (`agy.py`, `claude.py`, `gemini.py`).
 - `core/`: Shared hook logic and policies:
