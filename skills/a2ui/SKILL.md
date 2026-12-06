@@ -60,3 +60,10 @@ python3 ~/.agents/skills/a2ui/scripts/validate_a2ui.py path/to/ui_stream.jsonl
 - [Protocol v1.0 Specification & Wire Examples](./references/protocol-v1.md) — sequence diagram, single-message vs incremental envelopes, RPC, and `@path`/`@call` bindings.
 - [Basic Catalog & Client/Agent SDKs](./references/catalog-and-renderers.md) — all 18 standard components, tree rules, custom catalogs, and Web/Mobile/Server SDK matrix.
 - [MCP & A2A Integration](./references/mcp-and-a2a.md) — `a2ui://` resources, `@a2ui/catalog-mcp`, `ui://` MCP Apps bridge, and A2A multi-agent UI streams.
+
+## Live Documentation Protocol
+
+Before emitting renderer or SDK code for a newer A2UI revision or client package:
+1. Query `google-developer-knowledge` MCP (`search_documents` for `"A2UI"` or `"Agent-to-User Interface"`).
+2. Query `context7` MCP (`a2ui`) or check `https://a2ui.org/` and `https://github.com/google/A2UI` for catalog schema and SDK changes.
+3. Validate generated envelopes with `python3 ~/.agents/skills/a2ui/scripts/validate_a2ui.py` before serving.

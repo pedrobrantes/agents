@@ -52,7 +52,8 @@ flowchart TB
 ## Structure
 
 - **AGENTS.md**: Global rules shared by all agents (symlinked into `~/.gemini/AGENTS.md` and `~/.config/opencode/AGENTS.md`).
-- **skills/**: Individual skill definitions. Each subfolder contains a `SKILL.md` whose `name:` matches the folder name.
+- **skills/**: Individual skill definitions (`skills/manifest.json` tracks live-docs sources, upstream repos, and TTLs). Each subfolder contains a `SKILL.md` whose `name:` matches the folder name.
+- **scripts/**: Maintenance and verification tools, including `check_skills_freshness.py` (offline validation, TTL check, and GitHub upstream drift detection wired into `.github/workflows/skills-freshness.yml`).
 - **hooks/**: Cross-agent lifecycle hooks (Python 3 stdlib). Safety guardrails, token-efficiency guards, output compaction, Nix/Markdown checks, auto-format, audit telemetry, session context, quality gate, and auto-handoff. See [hooks/README.md](./hooks/README.md).
 - **local-llm/**: Local `llama-server` wrapper, `--n-cpu-moe` benchmark auto-tuner, and 24/7 Git-worktree task queue runner. See [local-llm/README.md](./local-llm/README.md).
 - **mcp/**: Agent-agnostic MCP launcher wrappers (`cocoindex_mcp.py` for Tree-sitter AST semantic code search and `qdrant_mcp.py` for persistent Qdrant semantic memory). See [mcp/README.md](./mcp/README.md).
@@ -61,7 +62,8 @@ flowchart TB
 
 ## Usage
 
-- Skills are discovered from `skills/` on demand.
+- Skills are discovered from `skills/` on demand and consult live documentation (`google-developer-knowledge`, `context7`, `llms.txt`) before coding.
+- Check skill structure and freshness offline or against GitHub upstreams: `python3 ~/.agents/scripts/check_skills_freshness.py --offline` (or `--online`, also automated weekly in `.github/workflows/skills-freshness.yml`).
 - Hooks are wired per agent by thin adapters. For `agy`, `~/.config/home-manager/programs/antigravity.nix` generates `~/.gemini/config/hooks.json`.
 - Inspect local hook telemetry: `python3 ~/.agents/hooks/stats.py --days 7`.
-- Run hook tests: `uv run --with pytest pytest ~/.agents/hooks/tests -q`.
+- Run all unit tests: `uv run --with pytest pytest ~/.agents/hooks/tests ~/.agents/mcp/tests ~/.agents/local-llm/tests ~/.agents/skills/a2ui/tests ~/.agents/scripts/tests -q`.
