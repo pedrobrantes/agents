@@ -1,0 +1,109 @@
+name: Skills Verification and Weekly Freshness
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "scripts/**"
+      - "hooks/**"
+      - "mcp/**"
+      - "local-llm/**"
+      - ".github/workflows/skills-freshness.yml"
+  pull_request:
+    paths:
+      - "skills/**"
+      - "scripts/**"
+      - "hooks/**"
+      - "mcp/**"
+      - "local-llm/**"
+      - ".github/workflows/skills-freshness.yml"
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run unit tests across all suites
+        run: |
+          uv run --with pytest pytest \
+            hooks/tests \
+            mcp/tests \
+            local-llm/tests \
+            skills/a2ui/tests \
+            scripts/tests \
+            -v
+
+      - name: Validate skills manifest offline
+        run: python3 scripts/check_skills_freshness.py --offline
+
+  freshness-report:
+    needs: verify
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check upstream releases and TTL freshness
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check_skills_freshness.py --online --json > freshness.json
+
+      - name: Create or update weekly freshness issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+
+          report = json.load(open("freshness.json", encoding="utf-8"))
+          flagged = [
+              s for s in report["skills"]
+              if s["stale_ttl"] or s["upstream_drift"] or s["errors"]
+          ]
+          if not flagged:
+              print("All skills are fresh; skipping issue creation.")
+              raise SystemExit(0)
+
+          lines = [
+              f"Automated freshness check ran on `{report['today']}`.",
+              "",
+              f"- Stale TTL: {report['summary']['stale_ttl']}",
+              f"- Upstream drift: {report['summary']['upstream_drift']}",
+              f"- Errors: {report['summary']['errors']}",
+              "",
+              "## Flagged Skills",
+              "",
+          ]
+          for item in flagged:
+              notes = item["errors"] + item["warnings"]
+              lines.append(f"- **{item['name']}**: " + "; ".join(notes))
+
+          body = "\n".join(lines)
+          title = "chore(skills): weekly skill freshness report"
+
+          existing = subprocess.check_output(
+              ["gh", "issue", "list", "--state", "open", "--search", f'"{title}" in:title', "--json", "number,title"],
+              text=True,
+          )
+          issues = [i for i in json.loads(existing) if i["title"] == title]
+          if issues:
+              num = str(issues[0]["number"])
+              subprocess.run(["gh", "issue", "edit", num, "--body", body], check=True)
+          else:
+              subprocess.run(["gh", "issue", "create", "--title", title, "--body", body], check=True)
+          PY
