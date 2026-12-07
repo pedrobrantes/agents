@@ -169,6 +169,19 @@
       "last_verified": "2026-12-06",
       "last_upstream_ref": "",
       "ttl_days": 90
+    },
+    {
+      "name": "langgraph",
+      "category": "agent-infra",
+      "source_type": "curated-live",
+      "upstream_repo": "langchain-ai/langgraph",
+      "docs_url": "https://langchain-ai.github.io/langgraph/",
+      "llms_txt": "https://langchain-ai.github.io/langgraph/llms.txt",
+      "live_docs_source": "context7",
+      "context7_library": "langchain-ai/langgraph",
+      "last_verified": "2026-12-07",
+      "last_upstream_ref": "",
+      "ttl_days": 60
     }
   ]
 }
