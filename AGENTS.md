@@ -19,8 +19,9 @@ Shared across all AI coding agents (`agy`, `opencode`, Claude Code, Codex, etc.)
 - Persist important project context in versioned Markdown files inside the workspace:
   - `AGENTS.md` — concise project architecture, rules, and folder map.
   - `PROGRESS.md` — current status, milestones, and open questions.
-  - `HANDOFF.md` — compact session handoff (goal, completed work, files changed, next steps) when switching between agents (e.g., `agy` ↔ `opencode`).
+  - `HANDOFF.md` — compact session handoff (goal, completed work, files changed, next steps) when switching between agents (e.g., `agy` ↔ `opencode`) or model families.
 - When resuming work in a project, check `HANDOFF.md`, `PROGRESS.md`, and `git status` first.
+- Never switch model provider families (e.g., Gemini <-> Claude) mid-conversation in `agy`: each provider writes incompatible cryptographic thought signatures into the trajectory history, causing permanent HTTP 400 `INVALID_THOUGHT_SIGNATURE` (`Corrupted thought signature`) errors even on `/compact`. Before changing model families, persist state to `HANDOFF.md` and `PROGRESS.md` and open a fresh conversation.
 
 ## Dotfiles & Nix Conventions (`~/.config/home-manager`)
 - Nix flakes only see git-tracked files: always `git add` new files before running `./switch.sh`.
