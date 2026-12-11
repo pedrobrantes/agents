@@ -128,6 +128,17 @@ def build_classroom_command(
     pkg = merged_env.get("CLASSROOM_MCP_PACKAGE") or DEFAULT_PACKAGE
     extra_args = list(sys.argv[1:] if argv is None else argv)
     npx_bin = find_npx(merged_env.get("PATH"))
+
+    # npx usually starts with `#!/usr/bin/env node`, so ensure the directory
+    # containing the resolved npx (and therefore node, in Nix profiles) is on
+    # PATH even when the MCP client launches us with a minimal environment.
+    npx_dir = str(Path(npx_bin).parent)
+    if npx_dir not in ("", "."):
+        current_path = merged_env.get("PATH", "")
+        merged_env["PATH"] = os.pathsep.join(
+            entry for entry in (npx_dir, current_path) if entry
+        )
+
     cmd = [npx_bin, "-y", pkg, *extra_args]
     return cmd, merged_env
 

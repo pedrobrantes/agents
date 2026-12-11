@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import stat
 import sys
 from pathlib import Path
@@ -85,6 +86,26 @@ def test_build_classroom_command_subcommand_passthrough(tmp_path: Path):
         )
         assert cmd[1:] == ["-y", "google-classroom-student-mcp", subcmd]
         assert merged["CLASSROOM_TIMEZONE"] == "America/New_York"
+
+
+def test_build_classroom_command_adds_npx_dir_to_path(tmp_path: Path, monkeypatch):
+    fake_npx = tmp_path / "node-bin" / "npx"
+    fake_npx.parent.mkdir()
+    fake_npx.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_npx.chmod(0o755)
+    monkeypatch.setattr(classroom_mcp, "find_npx", lambda _path=None: str(fake_npx))
+
+    cmd, merged = classroom_mcp.build_classroom_command(
+        argv=[],
+        env={"PATH": "/usr/bin:/bin"},
+        credentials_file=tmp_path / "missing.env",
+    )
+    assert cmd[0] == str(fake_npx)
+    assert merged["PATH"].split(os.pathsep) == [
+        str(fake_npx.parent),
+        "/usr/bin",
+        "/bin",
+    ]
 
 
 def test_fallback_jsonrpc_protocol(tmp_path: Path):
