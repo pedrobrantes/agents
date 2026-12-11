@@ -233,6 +233,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--threads", type=int, default=6, help="CPU threads for llama-bench/server")
     parser.add_argument("--alias", default="local-coder", help="Model alias for llama-server")
     parser.add_argument(
+        "--timeout",
+        type=int,
+        default=600,
+        help="Per-candidate llama-bench timeout in seconds (30B GGUF cold loads can exceed 180s)",
+    )
+    parser.add_argument(
         "--write-env",
         action="store_true",
         help="Write optimal configuration to ~/.config/llama-server/model.env",
@@ -263,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
 
     candidates = [int(x.strip()) for x in args.moe_values.split(",") if x.strip()]
     print(f"\nBenchmarking {model_path.name} across --n-cpu-moe={candidates} ...")
-    results = sweep_moe_offload(model_path, candidates, threads=args.threads)
+    results = sweep_moe_offload(model_path, candidates, threads=args.threads, timeout=args.timeout)
 
     for r in results:
         if r["ok"]:
