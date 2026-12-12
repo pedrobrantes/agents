@@ -16,6 +16,7 @@ if str(LOCAL_LLM_DIR) not in sys.path:
 
 import bench  # noqa: E402
 import config  # noqa: E402
+import model_chain  # noqa: E402
 import serve  # noqa: E402
 import task_runner  # noqa: E402
 
@@ -248,4 +249,41 @@ def test_fallback_chain_tried_in_order_until_success(tmp_path: Path, monkeypatch
         "opencode/muse-ember-1.1-free",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/hy4-flash-free",
+    ]
+
+
+def test_model_chain_resolves_preference_and_survives_catalog_churn():
+    # Current catalog: exact favorite first, then deepseek/hy4 families,
+    # then remaining free models in catalog order, local always last.
+    catalog = [
+        "opencode/big-pickle",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/hy4-flash-free",
+        "opencode/muse-ember-1.1-free",
+        "opencode/mimo-v2.6-flash-free",
+        "llama-local/local-coder",
+        "google/gemini-3.8-flash",
+    ]
+    assert model_chain.resolve_chain(catalog) == [
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/hy4-flash-free",
+        "opencode/big-pickle",
+        "opencode/mimo-v2.6-flash-free",
+        "llama-local/local-coder",
+    ]
+    # Paid/configured providers (google/) are never worker fallbacks.
+
+    # Churn: muse free retired and a new deepseek free appeared — the chain
+    # re-resolves by family without any config edit, local still appended.
+    churned = [
+        "opencode/deepseek-v5-flash-free",
+        "opencode/newfree-1-free",
+        "opencode/hy4-turbo-free",
+    ]
+    assert model_chain.resolve_chain(churned) == [
+        "opencode/deepseek-v5-flash-free",
+        "opencode/hy4-turbo-free",
+        "opencode/newfree-1-free",
+        "llama-local/local-coder",
     ]
