@@ -137,6 +137,10 @@ def _default_opencode_executor(
     cmd = [
         oc_bin,
         "run",
+        # --standalone: use a private server rooted at cwd. Without it, run
+        # reuses the background daemon of the caller's session and writes
+        # files relative to that session's directory instead of the clone.
+        "--standalone",
         "--model",
         model,
         "--auto",
@@ -151,6 +155,9 @@ def _default_opencode_executor(
         proc = subprocess.run(
             cmd,
             cwd=str(worktree),
+            # opencode derives its project directory from $PWD, which the
+            # cwd= parameter alone does not update (it inherits the caller's).
+            env={**os.environ, "PWD": str(worktree)},
             capture_output=True,
             text=True,
             timeout=timeout_sec,
@@ -207,15 +214,26 @@ def run_task(
         if not (repo / ".git").exists() and _run_git(repo, "rev-parse", "--git-dir").returncode != 0:
             raise RuntimeError(f"Not a Git repository: {repo}")
 
-        # Ensure stale worktree dir is cleaned up if left behind by a crash.
+        # Ensure stale clone dir is cleaned up if left behind by a crash.
+        # NOTE: a linked git worktree is NOT used on purpose — opencode resolves
+        # the project root via the git common dir and writes into the main
+        # checkout. A local clone has its own repo root, so file operations
+        # stay inside the disposable copy.
         if worktree_dir.exists():
-            _run_git(repo, "worktree", "remove", "--force", str(worktree_dir))
             shutil.rmtree(worktree_dir, ignore_errors=True)
 
         base_branch = str(task.get("base_branch") or "HEAD")
-        wt_proc = _run_git(repo, "worktree", "add", "-B", branch_name, str(worktree_dir), base_branch)
-        if wt_proc.returncode != 0:
-            raise RuntimeError(f"git worktree add failed: {wt_proc.stderr.strip()}")
+        clone_proc = _run_git(repo, "clone", "--local", str(repo), str(worktree_dir))
+        if clone_proc.returncode != 0:
+            raise RuntimeError(f"git clone failed: {clone_proc.stderr.strip()}")
+        clone_start = base_branch
+        if clone_start != "HEAD" and _run_git(
+            worktree_dir, "rev-parse", "--verify", "--quiet", clone_start
+        ).returncode != 0:
+            clone_start = f"origin/{base_branch}"
+        co_proc = _run_git(worktree_dir, "checkout", "-B", branch_name, clone_start)
+        if co_proc.returncode != 0:
+            raise RuntimeError(f"git checkout failed: {co_proc.stderr.strip()}")
 
         timeout_sec = int(task.get("timeout_sec") or DEFAULT_TIMEOUT_SEC)
         rc, output = exec_fn(worktree_dir, chosen_model, str(task["prompt"]), task_id, timeout_sec, log_path)
@@ -263,17 +281,24 @@ def run_task(
                         error_reason = f"git commit failed: {commit_proc.stderr.strip()}"
                     else:
                         committed = True
-                        diff_proc = _run_git(worktree_dir, "diff", "--stat", f"{base_branch}..{branch_name}")
+                        diff_proc = _run_git(worktree_dir, "diff", "--stat", f"{clone_start}..{branch_name}")
                         diff_stat = diff_proc.stdout.strip()
-                        success = True
+                        fetch_proc = _run_git(repo, "fetch", str(worktree_dir), f"{branch_name}:{branch_name}")
+                        if fetch_proc.returncode != 0:
+                            error_reason = f"git fetch from clone failed: {fetch_proc.stderr.strip()}"
+                        else:
+                            success = True
                 else:
-                    success = True
+                    fetch_proc = _run_git(repo, "fetch", str(worktree_dir), f"{branch_name}:{branch_name}")
+                    if fetch_proc.returncode != 0:
+                        error_reason = f"git fetch from clone failed: {fetch_proc.stderr.strip()}"
+                    else:
+                        success = True
 
     except Exception as exc:
         error_reason = str(exc)
     finally:
         if worktree_dir.exists():
-            _run_git(repo, "worktree", "remove", "--force", str(worktree_dir))
             shutil.rmtree(worktree_dir, ignore_errors=True)
 
     duration_sec = round(time.monotonic() - start_ts, 2)
