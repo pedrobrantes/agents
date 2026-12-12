@@ -23,6 +23,16 @@ Shared across all AI coding agents (`agy`, `opencode`, Claude Code, Codex, etc.)
 - When resuming work in a project, check `HANDOFF.md`, `PROGRESS.md`, and `git status` first.
 - Never switch model provider families (e.g., Gemini <-> Claude) mid-conversation in `agy`: each provider writes incompatible cryptographic thought signatures into the trajectory history, causing permanent HTTP 400 `INVALID_THOUGHT_SIGNATURE` (`Corrupted thought signature`) errors even on `/compact`. Before changing model families, persist state to `HANDOFF.md` and `PROGRESS.md` and open a fresh conversation.
 
+## Orchestration & Quota Delegation
+- Act as orchestrator by default: planning, decomposition, review, and integration stay with you; bounded implementation subtasks with a clear acceptance/verification command should be delegated to cheaper workers instead of consuming expensive quota.
+- Delegation channels, in order of preference:
+  1. Async queue (24/7 runner on the GPU desktop): `agent-task add --repo <abs-repo> --prompt "<bounded task incl. verify instruction>" --verify "<cmd>" --timeout 1800` — executes in a disposable clone, commits only if verify passes, branch `agent-task/<id>` is fetched back. From the notebook, run it over `ssh brantes@desktop "..."`. Review with `git diff main..agent-task/<id>` before merging; never merge unreviewed worker output.
+  2. Sync local worker: in a fresh clone/workdir, `opencode run --standalone --auto --agent local-worker -m llama-local/local-coder "<task>; verify with <cmd>"` (the local inference on the desktop must be reachable: on the notebook, start `llm-tunnel` first).
+  3. Sync free-cloud worker: same command with `-m opencode/deepseek-v4.1-flash-free` (or another `opencode/*-free` model) — only for non-sensitive code; free tiers are rate-limited and code leaves the machine.
+- Keep delegation prompts self-contained (files, constraints, exact verify command) and require a concise report back (files changed + verify result) to save orchestrator context.
+- Do not delegate: secret handling, credential/permission changes, destructive git operations, or tasks whose verification you cannot run yourself afterwards.
+- If a delegated attempt fails verification twice on the same subtask, stop delegating it and implement it yourself or escalate to the user with the failure reports (`~/.local/share/agent-tasks/failed/*.report.md` on the desktop).
+
 ## Dotfiles & Nix Conventions (`~/.config/home-manager`)
 - Nix flakes only see git-tracked files: always `git add` new files before running `./switch.sh`.
 - Every module in `programs/<name>.nix` requires a matching test in `tests/programs/test_<name>.py`.
