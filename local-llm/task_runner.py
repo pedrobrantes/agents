@@ -64,15 +64,21 @@ def is_local_server_healthy(base_url: str = DEFAULT_LLAMA_URL, timeout: float = 
         return False
 
 
+def fallback_chain(task: dict[str, Any]) -> list[str]:
+    """Ordered fallback models from the comma-separated fallback_model field."""
+    raw = str(task.get("fallback_model") or "")
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
 def select_model(task: dict[str, Any], local_healthy: bool) -> tuple[str, bool]:
     """Select active model and whether fallback was triggered."""
     primary = str(task.get("model") or DEFAULT_MODEL)
-    fallback = str(task.get("fallback_model") or "").strip()
+    chain = fallback_chain(task)
     allow_fallback = bool(task.get("allow_fallback", False))
 
     if primary.startswith("llama-local/") and not local_healthy:
-        if allow_fallback and fallback:
-            return fallback, True
+        if allow_fallback and chain:
+            return chain[0], True
         raise LocalUnavailableError(
             f"Local llama-server unavailable for '{primary}' and fallback disabled."
         )
@@ -236,13 +242,20 @@ def run_task(
             raise RuntimeError(f"git checkout failed: {co_proc.stderr.strip()}")
 
         timeout_sec = int(task.get("timeout_sec") or DEFAULT_TIMEOUT_SEC)
-        rc, output = exec_fn(worktree_dir, chosen_model, str(task["prompt"]), task_id, timeout_sec, log_path)
-
-        fallback_model = str(task.get("fallback_model") or "").strip()
-        if rc != 0 and not used_fallback and bool(task.get("allow_fallback")) and fallback_model:
-            used_fallback = True
-            chosen_model = fallback_model
+        primary_model = str(task.get("model") or DEFAULT_MODEL)
+        attempts = [chosen_model]
+        if bool(task.get("allow_fallback")):
+            for m in fallback_chain(task):
+                if m not in attempts:
+                    attempts.append(m)
+        rc, output = 1, ""
+        for attempt in attempts:
+            chosen_model = attempt
+            if attempt != primary_model:
+                used_fallback = True
             rc, output = exec_fn(worktree_dir, chosen_model, str(task["prompt"]), task_id, timeout_sec, log_path)
+            if rc == 0:
+                break
 
         if rc != 0:
             error_reason = f"opencode exited with code {rc}"
@@ -396,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
     p_add.add_argument("--repo", type=Path, default=Path.cwd(), help="Target Git repository")
     p_add.add_argument("--prompt", required=True, help="Task prompt for the agent")
     p_add.add_argument("--model", default=DEFAULT_MODEL, help="Primary model (provider/model)")
-    p_add.add_argument("--fallback-model", default="", help="Optional cloud fallback model")
+    p_add.add_argument("--fallback-model", default="", help="Comma-separated fallback model chain, tried in order on failure")
     p_add.add_argument("--allow-fallback", action="store_true", help="Allow fallback if local server is down/fails")
     p_add.add_argument("--verify", default="", help="Shell command that must pass before committing")
     p_add.add_argument("--base-branch", default="HEAD", help="Git base branch/ref for the worktree")

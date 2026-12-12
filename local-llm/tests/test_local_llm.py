@@ -202,3 +202,50 @@ def test_task_runner_fallback_and_deferral(tmp_path: Path, monkeypatch):
     assert task_runner.run_once(executor=fake_exec, health_check=lambda: False) == 0
     assert seen_models == ["google/gemini-3.8-flash"]
     assert (tasks_dir / "done" / "fallback-task.json").is_file()
+
+
+def test_fallback_chain_tried_in_order_until_success(tmp_path: Path, monkeypatch):
+    tasks_dir = tmp_path / "tasks"
+    monkeypatch.setenv("AGENT_TASKS_DIR", str(tasks_dir))
+    repo = _init_repo(tmp_path)
+
+    chain = (
+        "opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,"
+        "llama-local/local-coder"
+    )
+    task_file = task_runner.add_task(
+        repo=repo,
+        prompt="update hello.txt",
+        model="opencode/muse-ember-1.1-free",
+        fallback_model=chain,
+        allow_fallback=True,
+        verify_cmd="grep -q chained hello.txt",
+        task_id="chain-task",
+    )
+
+    # Health-down selection picks the first chain entry for a local primary.
+    local_task = {"model": "llama-local/local-coder", "fallback_model": chain, "allow_fallback": True}
+    assert task_runner.select_model(local_task, local_healthy=False) == (
+        "opencode/deepseek-v4.1-flash-free",
+        True,
+    )
+
+    seen: list[str] = []
+
+    def flaky_exec(wt: Path, model: str, _prompt: str, _tid: str, _to: int, log: Path):
+        seen.append(model)
+        log.write_text(f"attempt {model}\n")
+        if model != "opencode/hy4-flash-free":
+            return 1, "boom"
+        (wt / "hello.txt").write_text("chained\n")
+        return 0, "ok"
+
+    res = task_runner.run_task(task_file, executor=flaky_exec, health_check=lambda: True)
+    assert res["success"] is True
+    assert res["fallback_used"] is True
+    assert res["model"] == "opencode/hy4-flash-free"
+    assert seen == [
+        "opencode/muse-ember-1.1-free",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/hy4-flash-free",
+    ]
