@@ -89,7 +89,7 @@ def test_serve_build_command_flags_and_missing_model(tmp_path: Path, monkeypatch
     assert "-fa" in cmd and cmd[cmd.index("-fa") + 1] == "on"
     assert "--cache-type-k" in cmd and cmd[cmd.index("--cache-type-k") + 1] == "q8_0"
     assert "--n-cpu-moe" in cmd and cmd[cmd.index("--n-cpu-moe") + 1] == "28"
-    assert "--no-mmap" in cmd
+    assert "--load-mode" in cmd and cmd[cmd.index("--load-mode") + 1] == "none"
 
     monkeypatch.setenv("LLAMA_MODEL_ENV", str(tmp_path / "missing.env"))
     assert serve.main() == 2

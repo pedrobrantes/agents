@@ -170,6 +170,9 @@ def sweep_moe_offload(
         ]
         if n_cpu_moe > 0:
             cmd.extend(["--n-cpu-moe", str(n_cpu_moe)])
+        # Mirror serve.py LLAMA_NO_MMAP so tuning measures the RAM-resident load mode.
+        if env.get("LLAMA_NO_MMAP", "").strip().lower() in ("1", "true", "yes"):
+            cmd.extend(["-lm", "none"])
 
         try:
             proc = subprocess.run(
@@ -306,6 +309,8 @@ def main(argv: list[str] | None = None) -> int:
             "LLAMA_THREADS": str(args.threads),
             "LLAMA_N_CPU_MOE": str(best["n_cpu_moe"]),
         }
+        if os.environ.get("LLAMA_NO_MMAP", "").strip().lower() in ("1", "true", "yes"):
+            env_values["LLAMA_NO_MMAP"] = "1"
         write_env_file(
             env_path,
             env_values,

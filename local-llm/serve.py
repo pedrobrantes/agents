@@ -94,7 +94,8 @@ def build_server_command(
             pass
 
     if merged_cfg.get("LLAMA_NO_MMAP", "").strip() in ("1", "true", "yes"):
-        cmd.append("--no-mmap")
+        # llama.cpp >= b13171 dropped --no-mmap; --load-mode none reads tensors into RAM.
+        cmd.extend(["--load-mode", "none"])
 
     extra_args = merged_cfg.get("LLAMA_EXTRA_ARGS", "").strip()
     if extra_args:
