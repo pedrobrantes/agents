@@ -17,6 +17,7 @@ if str(LOCAL_LLM_DIR) not in sys.path:
 import bench  # noqa: E402
 import config  # noqa: E402
 import model_chain  # noqa: E402
+import model_watch  # noqa: E402
 import serve  # noqa: E402
 import task_runner  # noqa: E402
 
@@ -287,3 +288,50 @@ def test_model_chain_resolves_preference_and_survives_catalog_churn():
         "opencode/newfree-1-free",
         "llama-local/local-coder",
     ]
+
+
+def test_model_watch_diff_against_last_snapshot(tmp_path: Path):
+    state = tmp_path / "state.json"
+    report = tmp_path / "report.md"
+    catalog_v1 = tmp_path / "v1.txt"
+    catalog_v1.write_text(
+        "opencode/muse-ember-1.1-free\nopencode/deepseek-v4.1-flash-free\n"
+        "google/gemini-3.8-flash\nllama-local/local-coder\n",
+        encoding="utf-8",
+    )
+    catalog_v2 = tmp_path / "v2.txt"
+    catalog_v2.write_text(
+        "opencode/deepseek-v4.1-flash-free\nopencode/hy4-flash-free\n"
+        "google/gemini-3.8-flash\nllama-local/local-coder\n",
+        encoding="utf-8",
+    )
+
+    def run(catalog: Path) -> str:
+        assert model_watch.main([
+            "--from-file", str(catalog),
+            "--state-file", str(state),
+            "--report-file", str(report),
+        ]) == 0
+        return report.read_text(encoding="utf-8")
+
+    first = run(catalog_v1)
+    assert "Baseline initialized" in first
+
+    # Unchanged catalog: no news sections, chain unchanged.
+    second = run(catalog_v1)
+    assert "No catalog changes" in second
+    assert "Preference chain changed" not in second
+
+    # Churn: muse retired, hy4 appeared -> diff + chain change reported.
+    third = run(catalog_v2)
+    assert "opencode/hy4-flash-free" in third
+    assert "opencode/muse-ember-1.1-free" in third  # removed section
+    assert "Preference chain changed" in third
+    saved = json.loads(state.read_text(encoding="utf-8"))
+    assert saved["models"] == [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/hy4-flash-free",
+        "llama-local/local-coder",
+    ]
+    assert saved["chain"][0] == "opencode/deepseek-v4.1-flash-free"
+    assert saved["chain"][-1] == "llama-local/local-coder"
