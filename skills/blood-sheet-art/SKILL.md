@@ -33,8 +33,9 @@ Never rewrite the halftone, noise, spring, scribble, or clock math per diagram. 
 2. **Strict CSP safe**: Zero inline `style="..."` attributes, zero external CDNs, zero eval. Serve `blood-sheet-fx.js` from `'self'` and category data-URLs under `img-src 'self' data:`.
 3. **Zero idle CPU**: Always drive animation loops through `BloodSheetFX.simClock()` and return `false` once springs and cable sparks settle.
 4. **Reduced motion**: When `BloodSheetFX.reducedMotion()` is true, render a single settled frame and do not schedule `requestAnimationFrame`.
-5. **Dual-theme parity**: Read colors from `BloodSheetFX.palette(theme)` and rebuild cached plates/icons when `data-theme` switches between `dark` and `light`.
-6. **Honest scribble routing**: `scribble(route, seed, wobble)` expects `1 + 3*M` control points (4 points = 1 cubic, 7 points = 2 cubics). Measure DOM element bounds dynamically with `ResizeObserver` so wires never cross device plates.
+5. **Dual-theme parity & dark-plate contrast**: Read colors from `BloodSheetFX.palette(theme)` and rebuild cached plates/icons when `data-theme` switches between `dark` and `light`. Use `pal.plateFg` (not page-ground `pal.good`) for LEDs or traces drawn inside dark halftone plates or CRT screens.
+6. **Global font & overlay rules**: Declare typography CSS variables and base `a` / `::selection` / `:focus-visible` rules on `:root` / `html, body` (never solely on an inner page wrapper), so modals/drawers/bars mounted outside the wrapper inherit cleanly. Lock scroll on both `html` and `body` when overlays open, and `clearTimeout` close timers on reopen.
+7. **Honest scribble routing**: `scribble(route, seed, wobble)` expects `1 + 3*M` control points (4 points = 1 cubic, 7 points = 2 cubics). Measure DOM element bounds dynamically with `ResizeObserver` so wires never cross device plates.
 
 ## Quick Workflow
 
