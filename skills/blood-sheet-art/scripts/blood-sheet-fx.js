@@ -71,21 +71,21 @@
         outlineBg: "#EFEAE4",
         outlineFg: "#2B2724",
         accent: "#C81933",
-        good: "#15803D"
+        good: "#141211"
       };
     }
     return {
       theme: "dark",
       paper: "#EDECE7",
       ink: "#0C0C0C",
-      muted: "#8D8883",
+      muted: "#8A8783",
       line: "#ADA9A1",
       plateBg: "#0C0C0C",
       plateFg: "#EDECE7",
       outlineBg: "#141312",
       outlineFg: "#EDECE7",
       accent: "#DC1F3A",
-      good: "#4ADE80"
+      good: "#EDECE7"
     };
   }
 
@@ -411,7 +411,7 @@
       line(ctx, -6, -5.5, 2, -5.5, pal.plateFg, 1.5);
       line(ctx, -6, 5.5, 2, 5.5, pal.plateFg, 1.5);
       disc(ctx, 6.5, -5.5, 1.7, pal.accent);
-      disc(ctx, 6.5, 5.5, 1.7, pal.good);
+      disc(ctx, 6.5, 5.5, 1.7, pal.plateFg);
     } else if (cat === "library") {
       ctx.strokeStyle = pal.plateFg;
       ctx.strokeRect(-9, -8, 7, 16);
@@ -781,7 +781,7 @@
     function drawFrame() {
       /* 1. Left function chip (always filled; LED switches green vs crimson on fault). */
       surface(ctxs.fnChip, 152, 92, plates.fnChip, 1);
-      disc(ctxs.fnChip, 42, -18, 3.2, mode.fault ? pal.accent : (mode.pure ? pal.good : pal.accent));
+      disc(ctxs.fnChip, 42, -18, 3.2, mode.fault ? pal.accent : (mode.pure ? pal.plateFg : pal.accent));
 
       /* 2. Pure seal plate */
       surface(ctxs.shield, 132, 56, plates.shield, sp.pure.x);
@@ -828,7 +828,7 @@
       ctxs.scope.beginPath();
       ctxs.scope.rect(-34, -25, 68, 36);
       ctxs.scope.clip();
-      var traceCol = mode.fault ? pal.accent : (mode.stdio ? pal.good : pal.muted);
+      var traceCol = mode.fault ? pal.accent : (mode.stdio ? pal.plateFg : pal.muted);
       var amp = mode.stdio ? (mode.fault ? 10 : 7) : 1.5;
       ctxs.scope.beginPath();
       for (var tx = -34; tx <= 34; tx += 2) {
@@ -839,7 +839,7 @@
       }
       stroke(ctxs.scope, traceCol, mode.stdio ? 1.8 : 1.0);
       ctxs.scope.restore();
-      disc(ctxs.scope, 24, 24, 3.0, mode.fault ? pal.accent : (mode.stdio ? pal.good : pal.muted));
+      disc(ctxs.scope, 24, 24, 3.0, mode.fault ? pal.accent : (mode.stdio ? pal.plateFg : pal.muted));
     }
 
     function step(dt) {
