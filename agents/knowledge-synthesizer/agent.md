@@ -8,7 +8,7 @@ tools:
   - search_web
   - call_mcp_tool
   - send_message
-mainAgent: false
+mainAgent: true
 subagent: true
 mode: subagent
 permissions:
