@@ -6,7 +6,6 @@ tools:
   - write_file
   - edit_file
   - search_web
-  - call_mcp_tool
   - send_message
 mainAgent: true
 subagent: true
