@@ -8,6 +8,7 @@ Shared across all AI coding agents (`agy`, `opencode`, Claude Code, Codex, etc.)
 - Avoid emojis in Markdown documentation (`README.md`, guides, `AGENTS.md`, etc.) — keep headings, callouts, and lists clean and text-only unless explicitly requested.
 - Write primary Markdown documentation (`README.md`, guides, `AGENTS.md`, etc.) in English, and provide Portuguese versions in separate `*.pt-BR.md` files (e.g., `README.pt-BR.md`) linked at the top.
 - Prefer CLI tools already installed (`gh`, `gcloud`, `nix`, `uv`, `rg`, `fd`) over heavy MCP servers when both can solve the task.
+- For shared engineering and code-review conventions (module sizing, commit granularity, and template standards), read `~/.dev/AGENTS.md`.
 
 ## Token Efficiency & Semantic Retrieval
 - For exact symbol/path lookups, use `rg` and `fd`.
