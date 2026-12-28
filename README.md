@@ -52,6 +52,7 @@ flowchart TB
 ## Structure
 
 - **AGENTS.md**: Global rules shared by all agents (symlinked into `~/.gemini/AGENTS.md` and `~/.config/opencode/AGENTS.md`).
+- **agents/**: Shared specialist subagents wired globally into `agy` and `opencode`: read-only analyzers (`code-reviewer`, `security-auditor`, `test-triage`) combining deterministic open-source tools (`gitleaks`, `osv-scanner`, `ruff`, `shellcheck`, `statix`) with isolated LLM analysis, plus `knowledge-synthesizer` (scoped Markdown/Obsidian wiki and cited multi-source research synthesis without shell access).
 - **skills/**: Individual skill definitions (`skills/manifest.json` tracks live-docs sources, upstream repos, and TTLs). Each subfolder contains a `SKILL.md` whose `name:` matches the folder name.
 - **scripts/**: Maintenance and verification tools, including `check_skills_freshness.py` (offline validation, TTL check, and GitHub upstream drift detection wired into `.github/workflows/skills-freshness.yml`).
 - **hooks/**: Cross-agent lifecycle hooks (Python 3 stdlib). Safety guardrails, token-efficiency guards, output compaction, Nix/Markdown checks, auto-format, audit telemetry, session context, quality gate, and auto-handoff. See [hooks/README.md](./hooks/README.md).
