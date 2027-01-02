@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="agents icon (mono)">
+  <title>agents icon (mono)</title>
+  <defs>
+    <mask id="agMono" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+      <rect width="400" height="400" fill="#FFFFFF"/>
+      <circle cx="200" cy="204" r="26" fill="#000000"/>
+      <circle cx="106" cy="114" r="14" fill="#000000"/>
+      <circle cx="294" cy="114" r="14" fill="#000000"/>
+      <circle cx="200" cy="326" r="13" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#agMono)">
+    <line x1="200" y1="204" x2="106" y2="114" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <line x1="200" y1="204" x2="294" y2="114" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <line x1="200" y1="204" x2="200" y2="326" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+    <rect x="136" y="140" width="128" height="128" rx="34" fill="#FFFFFF"/>
+    <circle cx="106" cy="114" r="46" fill="#FFFFFF"/>
+    <circle cx="294" cy="114" r="46" fill="#FFFFFF"/>
+    <circle cx="200" cy="326" r="44" fill="#FFFFFF"/>
+  </g>
+</svg>

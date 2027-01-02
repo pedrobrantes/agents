@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
+    <img src="./assets/banner-dark.svg" alt="agents — Skills, regras, hooks e servidores MCP compartilhados" width="100%" />
+  </picture>
+</p>
+
 # Skills, Regras e Hooks para Agentes de IA
 
 [English version](./README.md)
