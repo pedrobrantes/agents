@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="agents — repository cover (light)">
-  <title>agents — repository cover (light)</title>
-  <g transform="translate(86, 170) scale(0.76)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="agents — repository banner (light)">
+  <title>agents — repository banner (light)</title>
+  <rect x="1.5" y="1.5" width="1277" height="337" rx="44" fill="#FFFFFF" stroke="#E1E6F0" stroke-width="3"/>
+  <g transform="translate(640.0, 170.0) scale(1.000) translate(-591.5, -326.5)">
+    <g transform="translate(144.8, 170) scale(0.76)">
   <defs>
     <mask id="agCol" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
       <rect width="400" height="400" fill="#FFFFFF"/>
@@ -19,14 +21,15 @@
     <circle cx="294" cy="114" r="48" fill="#04B700"/>
     <circle cx="200" cy="326" r="46" fill="#FF1327"/>
   </g>
-  </g>
+    </g>
   <circle cx="474" cy="264" r="14" fill="#FF1327"/>
   <text x="502" y="280" font-family="'Roboto', 'Ubuntu Sans', 'DejaVu Sans', sans-serif" font-size="116" font-weight="700" letter-spacing="-3" fill="#000000">agents</text>
-  <text x="456" y="344" font-family="'Roboto', 'Ubuntu Sans', 'DejaVu Sans', sans-serif" font-size="30" font-weight="400" fill="#343A46">Shared skills, rules, hooks &amp; MCP servers</text>
+    <text x="456" y="344" font-family="'Roboto', 'Ubuntu Sans', 'DejaVu Sans', sans-serif" font-size="30" font-weight="400" fill="#1F2328">Shared skills, rules, hooks &amp; MCP servers</text>
   <rect x="456" y="386" width="124" height="46" rx="23" fill="#FFB800"/>
   <text x="518" y="416" text-anchor="middle" font-family="'Roboto Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', monospace" font-size="20" font-weight="700" fill="#000000">Skills</text>
   <rect x="598" y="386" width="102" height="46" rx="23" fill="#04B700"/>
   <text x="649" y="416" text-anchor="middle" font-family="'Roboto Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', monospace" font-size="20" font-weight="700" fill="#000000">MCP</text>
   <rect x="718" y="386" width="120" height="46" rx="23" fill="#FF1327"/>
   <text x="778" y="416" text-anchor="middle" font-family="'Roboto Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', monospace" font-size="20" font-weight="700" fill="#FFFFFF">Hooks</text>
+  </g>
 </svg>
