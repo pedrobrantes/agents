@@ -36,7 +36,7 @@ Shared across all AI coding agents (`agy`, `opencode`, Claude Code, Codex, etc.)
 
 ## Dotfiles & Nix Conventions (`~/.config/home-manager`)
 - Nix flakes only see git-tracked files: always `git add` new files before running `./switch.sh`.
-- Every module in `programs/<name>.nix` requires a matching test in `tests/programs/test_<name>.py`.
+- Every module in `programs/{core,ai,extras}/<name>.nix` requires a matching test in `tests/programs/test_<name>.py`.
 - Keep secrets in `sops-nix` (referenced by path / `{file:...}`), never hardcoded in `/nix/store`.
 - Global skills live in `~/.agents/skills/<name>/SKILL.md` with directory name strictly matching the YAML frontmatter `name:` field.
 - After modifying global rules or skills in `~/.agents`, commit and push the changes to `origin/main`.
